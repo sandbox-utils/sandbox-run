@@ -409,7 +409,7 @@ _sandbox_setup () {
             --bounding-set=-all,+SETFCAP,+NET_RAW$caps \
             --inh-caps=-all,+SETFCAP,+NET_RAW$caps \
             --ambient-caps=-all,+SETFCAP,+NET_RAW$caps \
-        "$0" --_sandbox_payload "$@" <&6 6<&- 5<<EOF &
+        "$self" --_sandbox_payload "$@" <&6 6<&- 5<<EOF &
 $vars_from_env
 EOF
     unshare_pid=$!
