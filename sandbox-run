@@ -221,7 +221,7 @@ _setup_chroot () (
         mount -v --rbind .empty-sandbox ".$ROOT"
     # Make .env files RO
     find "$pwd" -maxdepth 4 -path "$ROOT" -prune -o -type f -name '.env' -print0 |
-        xargs -P8 -0rn1 mount -v -o remount,ro
+        xargs -P8 -0rn1 -I'{}' -- mount -vo bind,ro '{}' '{}'
 
     # Mock /dev
     # Make sure filesystem superblock is owned by a mapped UID (i.e. 65534 -> 0)
