@@ -369,7 +369,7 @@ _sandbox_setup () {
     [ -t 0 ] && keep_tty='/dev/tty' || keep_tty='/dev/fd/0'
 
     date="$(date +%s)" random_time_offset="$(( (date % 32768) * (date % 101) ))"
-    [ -e "$seccomp_filter" ] && setpriv_seccomp_filter="/${seccomp_filter#"$ROOT/"}" || setpriv_seccomp_filter=
+    [ -s "$seccomp_filter" ] && setpriv_seccomp_filter="/${seccomp_filter#"$ROOT/"}" || setpriv_seccomp_filter=
     # If root, avoid userns (permission problems). Also retain some caps.
     caps="$(echo "${CAPS-}" | sed -E -e 's/[^A-Za-z_0-9+]+/,+/g; s/^([^+])/+\1/')"
     [ "$_SANDBOX_ROOT" ] && caps=",+DAC_OVERRIDE,+NET_BIND_SERVICE${caps:+,$caps}" args= ||
