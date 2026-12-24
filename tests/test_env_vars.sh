@@ -9,7 +9,7 @@ MAKEFLAGS=-j8 sandbox-run sh -c 'set -u; echo $MAKEFLAGS'  # Harmless, built in
 echo "FOOBAR_DOTENV=1" > .env
 sandbox-run sh -c 'set -u; echo $FOOBAR_DOTENV'
 # Config variables via dotenv file
-echo "RO_BIND=/etc/motd:/etc/foobar" >> .env
+echo "RO_BIND=/etc/issue:/etc/foobar" >> .env
 grep -Eo "^\w+=" .env | sed "s/=//g" | tr "\0" " "
 sandbox-run test -e /etc/foobar
 # As FOOBAR_DOTENV is present in .env file, we permit overriding it via shell
