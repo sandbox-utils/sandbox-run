@@ -388,7 +388,9 @@ _sandbox_setup () {
     # shellcheck disable=SC2016
     # TODO: See if we can simply exec 6<&0
     exec 6<"$keep_tty"  # Workaround backgrounding & exec 0<&-
-    exec unshare --mount $netns --wd "$ROOT" \
+    # TODO: Add Landlock switches `setpriv --landlock-access fs --landlock-rule path-beneath:read-file:...`
+    self_netns="$(readlink /proc/self/ns/net)"
+    exec unshare --mount --wd "$ROOT" \
         sh -c '
             pivot_root . .
             # Cricial steps from pivot_root(8) avoid "unshare failed: Operation not permitted"
@@ -397,7 +399,7 @@ _sandbox_setup () {
 
             exec "$@"
             ' sh \
-        unshare $args --kill-child --mount-proc \
+        unshare $args $netns --kill-child --mount-proc \
             --monotonic $((random_time_offset)) --boottime $((random_time_offset)) \
             --pid --time \
             --keep-caps --wd "$pwd" \
@@ -423,14 +425,16 @@ EOF
         exec 7<>"$ready_fd" 8<>"$exit_fd"
         rm -f "$ready_fd" "$exit_fd"
 
+        # Wait for the netns switch
+        timeout -v 2 sh -ec 'while p="$(readlink "/proc/$1/ns/net")"; test -e "$1"; test "$p" = "$2"; do sleep .01; done' sh "$unshare_pid" "$self_netns"
         tapname="tap-pid-$unshare_pid=$(echo "$*" | tr -cs '[:alnum:]' '-')"
-
         _maybe_verbose \
             exec slirp4netns --configure --mtu=65520 --enable-ipv6 --enable-sandbox --enable-seccomp \
                 --ready-fd 7 --exit-fd 8 \
                 ${PORTS:+--api-socket "$slirp_tmpdir/slirp4netns.sock"} \
                 ${SLIRP4NETNS_ARGS:-} \
-                "$unshare_pid" "$tapname" &
+                "$unshare_pid" "$tapname" \
+                &
         timeout -v 2 dd bs=1 count=1 <&7 >/dev/null 2>&1 || {
             if is_child_active; then category='ERROR' _warn 'Slirp not ready in time'; exit 12
             else _warn "Child process exited before slirp4netns was ready; skipping network setup"; fi
